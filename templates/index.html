@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Search · Insecure Flask Demo{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Search posts</h1>
+
+  <form method="get" action="{{ url_for('index') }}" class="search-form">
+    <label for="q" class="sr-only">Search</label>
+    <input id="q" name="q" value="{{ query|safe }}"
+           placeholder="Search posts..." autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+
+  {% if query %}
+    <p class="muted">
+      {# VULNERABLE: the search term is printed back without escaping. #}
+      Results for: <strong>{{ query|safe }}</strong>
+    </p>
+  {% endif %}
+
+  {% if posts %}
+    <ul class="post-list">
+      {% for post in posts %}
+        <li>
+          <h2>{{ post['title'] }}</h2>
+          <p>{{ post['body'] }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif query %}
+    <p class="empty-state">No posts matched your search.</p>
+  {% else %}
+    <p class="empty-state">No posts yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Comments</h2>
+
+  <form method="post" action="{{ url_for('add_comment') }}" class="comment-form">
+    <label for="body">Add a comment</label>
+    <textarea id="body" name="body" rows="4"
+              placeholder="Write something..." required></textarea>
+    <button type="submit">Post comment</button>
+  </form>
+
+  <div class="comments">
+    {% for comment in comments %}
+      <article class="comment">
+        <header>
+          <strong>{{ comment['author'] }}</strong>
+          <span class="muted">{{ comment['created_at'] }}</span>
+        </header>
+        <div class="comment-body">
+          {# VULNERABLE: stored user input is rendered without escaping. #}
+          {{ comment['body']|safe }}
+        </div>
+      </article>
+    {% else %}
+      <p class="empty-state">No comments yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
