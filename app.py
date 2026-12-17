@@ -64,7 +64,7 @@ def init_db():
             [
                 (
                     "Welcome to the demo",
-                    "This tiny app intentionally contains SQL injection and cross-site scripting bugs.",
+                    "This tiny app originally contained SQL injection and cross-site scripting bugs. This branch has them patched.",
                 ),
                 (
                     "Flask basics",
@@ -94,13 +94,12 @@ def login():
         password = request.form.get("password", "")
         db = get_db()
 
-        # VULNERABLE: user input is concatenated directly into SQL.
-        query = (
-            "SELECT id, username FROM users "
-            "WHERE username = '" + username + "' "
-            "AND password = '" + password + "'"
-        )
-        user = db.execute(query).fetchone()
+        # FIXED: parameterized query. User input can never change the
+        # structure of the SQL statement, no matter what characters it contains.
+        user = db.execute(
+            "SELECT id, username FROM users WHERE username = ? AND password = ?",
+            (username, password),
+        ).fetchone()
 
         if user is not None:
             session.clear()
@@ -108,7 +107,8 @@ def login():
             session["username"] = user["username"]
             return redirect(url_for("index"))
 
-        # VULNERABLE: username is included in a message rendered with |safe.
+        # FIXED: username is no longer marked |safe in the template, so
+        # Jinja2's default autoescaping neutralizes any HTML/JS in it.
         error = "Invalid username or password for " + username
 
     return render_template("login.html", error=error, username=username)
@@ -123,14 +123,15 @@ def index():
     db = get_db()
 
     if query:
-        # VULNERABLE: the search term is concatenated directly into SQL.
-        sql = (
+        # FIXED: parameterized LIKE query. The % wildcards are added to the
+        # bound parameter value, not concatenated into the SQL string itself.
+        like_pattern = f"%{query}%"
+        posts = db.execute(
             "SELECT id, title, body FROM posts "
-            "WHERE title LIKE '%" + query + "%' "
-            "OR body LIKE '%" + query + "%' "
-            "ORDER BY id"
-        )
-        posts = db.execute(sql).fetchall()
+            "WHERE title LIKE ? OR body LIKE ? "
+            "ORDER BY id",
+            (like_pattern, like_pattern),
+        ).fetchall()
     else:
         posts = db.execute(
             "SELECT id, title, body FROM posts ORDER BY id"
@@ -158,12 +159,11 @@ def add_comment():
         author = session["username"]
         db = get_db()
 
-        # VULNERABLE: the comment is concatenated directly into SQL.
-        sql = (
-            "INSERT INTO comments (author, body) "
-            "VALUES ('" + author + "', '" + body + "')"
+        # FIXED: parameterized INSERT.
+        db.execute(
+            "INSERT INTO comments (author, body) VALUES (?, ?)",
+            (author, body),
         )
-        db.execute(sql)
         db.commit()
 
     return redirect(url_for("index"))
@@ -176,7 +176,5 @@ def logout():
 
 
 if __name__ == "__main__":
-    # Bind to localhost only. This app is for local, educational use.
-    # Port 5000 is often taken by macOS AirPlay Receiver, so default to 5001.
     port = int(os.environ.get("PORT", "5001"))
     app.run(host="127.0.0.1", port=port)

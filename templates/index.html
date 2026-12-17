@@ -8,15 +8,15 @@
 
   <form method="get" action="{{ url_for('index') }}" class="search-form">
     <label for="q" class="sr-only">Search</label>
-    <input id="q" name="q" value="{{ query|safe }}"
+    <input id="q" name="q" value="{{ query }}"
            placeholder="Search posts..." autocomplete="off">
     <button type="submit">Search</button>
   </form>
 
   {% if query %}
     <p class="muted">
-      {# VULNERABLE: the search term is printed back without escaping. #}
-      Results for: <strong>{{ query|safe }}</strong>
+      {# FIXED: no |safe — the search term is escaped before rendering. #}
+      Results for: <strong>{{ query }}</strong>
     </p>
   {% endif %}
 
@@ -54,8 +54,8 @@
           <span class="muted">{{ comment['created_at'] }}</span>
         </header>
         <div class="comment-body">
-          {# VULNERABLE: stored user input is rendered without escaping. #}
-          {{ comment['body']|safe }}
+          {# FIXED: no |safe — stored comments are escaped on render. #}
+          {{ comment['body'] }}
         </div>
       </article>
     {% else %}
@@ -64,3 +64,4 @@
   </div>
 </section>
 {% endblock %}
+

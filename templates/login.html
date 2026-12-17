@@ -10,14 +10,14 @@
   </p>
 
   {% if error %}
-    {# VULNERABLE: user input is printed back without escaping. #}
-    <p class="error">{{ error|safe }}</p>
+    {# FIXED: no |safe — Jinja2 autoescapes this, so injected HTML/JS renders as inert text. #}
+    <p class="error">{{ error }}</p>
   {% endif %}
 
   <form method="post" action="{{ url_for('login') }}">
     <label for="username">Username</label>
-    {# VULNERABLE: the value is also marked safe. #}
-    <input id="username" name="username" value="{{ username|safe }}"
+    {# FIXED: no |safe here either. #}
+    <input id="username" name="username" value="{{ username }}"
            autocomplete="username" required autofocus>
 
     <label for="password">Password</label>
@@ -28,8 +28,8 @@
   </form>
 
   <p class="hint">
-    The login query is built by concatenating strings, and the error message is
-    rendered with <code>|safe</code>.
+    The login query is parameterized, and the error message is escaped by
+    Jinja2's default autoescaping.
   </p>
 </section>
 {% endblock %}
